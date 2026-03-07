@@ -1,5 +1,5 @@
 # Psychic-FCS
-Open-source multipurpose flight control system firmware
+Firmware source code for Elven Aerospace Industries model rocketry flight computer products
 
 ## Beep code meaning
 1. Short rapid beeps: Boot in progress

@@ -81,6 +81,15 @@ extern void loadConfig() {
       else if (sysParameter == "ctest"){
         ctest = sysParameterValue;
       }
+      else if (sysParameter == "servo_rest"){
+        servo_rest = sysParameterValue;
+      }
+      else if (sysParameter == "servo_fire"){
+        servo_fire = sysParameterValue;
+      }
+      else if (sysParameter == "servo_delay"){
+        servo_delay = sysParameterValue;
+      }
     }
   }
   else {
@@ -113,6 +122,12 @@ extern void printConfigs() {
   Serial.println(apogee_delay);
   Serial.print("ctest=");
   Serial.println(ctest);
+  Serial.print("servo_rest=");
+  Serial.println(servo_rest);
+  Serial.print("servo_fire=");
+  Serial.println(servo_fire);
+  Serial.print("servo_delay=");
+  Serial.println(servo_delay);
 }
 
 // Telemetry ----------------------------------------------------------------
@@ -191,6 +206,8 @@ extern String formatFlightData() {
   #endif
   dataBuffer = dataBuffer + ",";
   dataBuffer = dataBuffer + String(sc.speed(calcFlightAlt()));
+  dataBuffer = dataBuffer + ",";
+  dataBuffer = dataBuffer + String(GPSsat, 2);
   return(dataBuffer);
 }
 // Store string data to external flash
@@ -223,6 +240,16 @@ extern void radioCMDinit() {
   #endif
 }
 
+Servo apogeeServoObj;
+Servo mainServoObj;
+
+extern void toolsServoInit() {
+  apogeeServoObj.attach(APOGEE_SERVO);
+  mainServoObj.attach(MAIN_SERVO);
+  apogeeServoObj.write(servo_rest);
+  mainServoObj.write(servo_rest);
+}
+
 extern void radioCMDhandler() {
   // try to parse packet
   String radioCMDbuffer = "----------------";
@@ -247,15 +274,25 @@ extern void radioCMDhandler() {
 
       if (radioCMDbuffer.indexOf("FIRE_1_ONE") > -1) {
         printTimestamped("Firing channel 1");
+        // DC
         digitalWrite(CH1, 1);
         delay(DC_1_delay);
         digitalWrite(CH1, 0);
+        // Servo
+        apogeeServoObj.write(servo_fire);
+        delay(servo_delay);
+        apogeeServoObj.write(servo_rest);
       }
       else if (radioCMDbuffer.indexOf("FIRE_2_TWO") > -1) {
         printTimestamped("Firing channel 2");
+        // DC
         digitalWrite(CH2, 1);
         delay(DC_2_delay);
         digitalWrite(CH2, 0);
+        // Servo
+        mainServoObj.write(servo_fire);
+        delay(servo_delay);
+        mainServoObj.write(servo_rest);
       }
     }
     LoRa.beginPacket();

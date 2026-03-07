@@ -37,6 +37,9 @@ extern float radioFreq    = 433E6; // Hz
 extern float mainChuteAlt = 300;   // m
 extern float apogee_delay = 100;   // ms
 extern float ctest        = 0;
+extern float servo_rest    = 0;     // degrees
+extern float servo_fire    = 90;    // degrees
+extern float servo_delay   = 1000;  // ms
 extern bool  lock_radio   = 0;
 
 #include <Arduino.h>           // LGPLv2.1
@@ -47,6 +50,7 @@ extern bool  lock_radio   = 0;
 #include <TinyGPSPlus.h>       // LGPLv2.1
 #include <SPI.h>               // LGPLv2.1
 #include <LoRa.h>              // MIT
+#include <Servo.h>
 #if defined(heptagram)
 #include <SD.h>                // GPLv3
 #endif
@@ -77,6 +81,9 @@ extern bool  lock_radio   = 0;
 #define CLI_PIN      PC6
 #endif
 
+#define APOGEE_SERVO      PA9
+#define MAIN_SERVO        PA10
+
 extern MPU6050 imu(Wire);
 extern BMP180I2C barometer(0x77);
 #if defined(heptagram)
@@ -87,7 +94,7 @@ extern HardwareSerial GPSserial(PA1, PA0);
 #endif
 TinyGPSPlus gps;
 
-extern String FW_VERSION = "Elven Aerospace Industries Psychic FCS Firmware version Release v2.0 stable (Flight Computer)";
+extern String FW_VERSION = "Elven Aerospace Industries Psychic FCS Firmware version Release v3.0 stable (Flight Computer)";
 extern bool startTest = 0;
 extern bool vehicleLaunched = 0;
 extern bool mute = 0;
@@ -95,6 +102,7 @@ extern bool GPSenable = 1;
 extern float groundAlt = 0;
 extern double GPSlat = 0;
 extern double GPSlng = 0;
+extern double GPSsat = 0;
 int beepCounter = 0;
 int timer = 0;
 
@@ -138,7 +146,7 @@ void setup() {
 
   // Flight data
   storeFlightData(FW_VERSION);
-  storeFlightData("uptime,alt,ax,ay,az,acx,acy,acz,lat,lng,adc1,adc2,speed,state");
+  storeFlightData("uptime,alt,ax,ay,az,acx,acy,acz,lat,lng,adc1,adc2,speed,sats,state");
 
   // GPIO and deployment channels
   pinMode(CH1, OUTPUT);
@@ -149,6 +157,7 @@ void setup() {
   digitalWrite(CH2, 0);
   digitalWrite(CH3, 0);
   digitalWrite(CH4, 0);
+  toolsServoInit();
 
   // I2C
   #if defined(heptagram)
@@ -273,6 +282,7 @@ void loop() {
     }
     GPSlat = gps.location.lat();
     GPSlng = gps.location.lng();
+    GPSsat = gps.satellites.value();
   }
   // Vehicle types
   #if defined(SELF_TEST)

@@ -52,9 +52,14 @@ void dumbBoosterMain() {
   }
   else if (state == DB_STATE_APOGEE_DELAY) {
     if ((millis() - apogeeTime) > apogee_delay) {
+      // DC
       digitalWrite(CH1, 1);
       delay(DC_1_delay);
       digitalWrite(CH1, 0);
+      // Servo
+      apogeeServoObj.write(servo_fire);
+      delay(servo_delay);
+      apogeeServoObj.write(servo_rest);
       state = DB_STATE_DESCENT;
     }
     else if ((maxAlt - calcFlightAlt()) < 10) {
@@ -64,9 +69,14 @@ void dumbBoosterMain() {
   }
   else if (state == DB_STATE_DESCENT) {
     if (calcFlightAlt() < mainChuteAlt) {
+      // DC
       digitalWrite(CH2, 1);
       delay(DC_2_delay);
       digitalWrite(CH2, 0);
+      // Servo
+      mainServoObj.write(servo_fire);
+      delay(servo_delay);
+      mainServoObj.write(servo_rest);
       state = DB_STATE_GROUND_HIT;
     }
   }
