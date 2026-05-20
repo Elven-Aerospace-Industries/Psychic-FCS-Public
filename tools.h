@@ -97,6 +97,17 @@ extern void loadConfig() {
   }
 
   configFile.close();
+
+  File hamFile;
+  hamFile = SD.open("ham");
+  if(hamFile) {
+    printTimestamped("Enrolling ham callsign from file");
+    ham_callsign = hamFile.readStringUntil('\n');
+  }
+  else {
+    printTimestamped("No ham callsign found, using ISM mode");
+  }
+
   SD.end();
 }
 // Get the config the system is running on, and print to the serial console
@@ -128,6 +139,8 @@ extern void printConfigs() {
   Serial.println(servo_fire);
   Serial.print("servo_delay=");
   Serial.println(servo_delay);
+  Serial.print("ham_callsign=");
+  Serial.println(ham_callsign);
 }
 
 // Telemetry ----------------------------------------------------------------
@@ -157,9 +170,19 @@ extern void transmitFlightData(String data) {
     printTimestamped("Telemetry is disabled");
   }
   else {
+    if (not(ham_callsign == "EMPTY")) {
+      Serial.print("HAM Callsign:" + ham_callsign + " ");
+      tx_power = HAM_POWER;
+    }
+    else {
+      tx_power = ISM_POWER;
+    }
     printTimestampedRaw("Transmitting on: ");
     Serial.print(radioFreq);
-    Serial.println(" Hz");
+    Serial.print(" Hz, at power level: ");
+    Serial.print(tx_power);
+    Serial.println(" dBm");
+    LoRa.setTxPower(tx_power);
     LoRa.begin(radioFreq);
     LoRa.beginPacket();
     LoRa.println(data);
@@ -208,6 +231,9 @@ extern String formatFlightData() {
   dataBuffer = dataBuffer + String(sc.speed(calcFlightAlt()));
   dataBuffer = dataBuffer + ",";
   dataBuffer = dataBuffer + String(GPSsat, 2);
+  dataBuffer = dataBuffer + ",";
+  ham_callsign.trim();
+  dataBuffer = dataBuffer + ham_callsign;
   return(dataBuffer);
 }
 // Store string data to external flash

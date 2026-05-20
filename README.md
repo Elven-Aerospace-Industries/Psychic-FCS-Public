@@ -98,3 +98,7 @@ E.g. to change the launch_t_alt parameter to 30 type
 ```
 write-flash config launch_t_alt=30
 ```
+To enable ham radio mode, use
+```
+write-flash ham <Your callsign>
+```

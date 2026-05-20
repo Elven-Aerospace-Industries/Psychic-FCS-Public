@@ -15,6 +15,8 @@
     with this program; if not, see <https://www.gnu.org/licenses/>.
 */
 
+#include <Arduino.h> // LGPLv2.1
+
 // Config parameters
 
 // Product name
@@ -26,23 +28,27 @@
 //#define SELF_TEST
 #define DUMB_BOOSTER
 
+#define ISM_POWER 13 // dBm
+#define HAM_POWER 20 // dBm
+
 // Factory tuning values 
-extern float launch_t_gee = 5;     // gee of gravitational acceleration
-extern float launch_t_alt = 20;    // m
-extern float DC_1_delay   = 50;    // ms
-extern float DC_2_delay   = 50;    // ms
-extern float DC_3_delay   = 50;    // ms
-extern float DC_4_delay   = 50;    // ms
-extern float radioFreq    = 433E6; // Hz
-extern float mainChuteAlt = 300;   // m
-extern float apogee_delay = 100;   // ms
-extern float ctest        = 0;
+extern float launch_t_gee  = 5;     // gee of gravitational acceleration
+extern float launch_t_alt  = 20;    // m
+extern float DC_1_delay    = 50;    // ms
+extern float DC_2_delay    = 50;    // ms
+extern float DC_3_delay    = 50;    // ms
+extern float DC_4_delay    = 50;    // ms
+extern float radioFreq     = 433E6; // Hz
+extern float mainChuteAlt  = 300;   // m
+extern float apogee_delay  = 100;   // ms
+extern float ctest         = 0;
 extern float servo_rest    = 0;     // degrees
 extern float servo_fire    = 90;    // degrees
 extern float servo_delay   = 1000;  // ms
-extern bool  lock_radio   = 0;
+extern String ham_callsign = "EMPTY";
+extern int   tx_power      = ISM_POWER;
+extern bool  lock_radio    = 0;
 
-#include <Arduino.h>           // LGPLv2.1
 #include <Wire.h>              // LGPLv2.1
 #include <BMP180I2C.h>         // LGPLv2.1
 #include <MPU6050_light.h>     // MIT
@@ -94,7 +100,7 @@ extern HardwareSerial GPSserial(PA1, PA0);
 #endif
 TinyGPSPlus gps;
 
-extern String FW_VERSION = "Elven Aerospace Industries Psychic FCS Firmware version Release v3.0 stable (Flight Computer)";
+extern String FW_VERSION = "Elven Aerospace Industries Psychic FCS Firmware version Release v4.1 stable (The HAM radio update)";
 extern bool startTest = 0;
 extern bool vehicleLaunched = 0;
 extern bool mute = 0;
@@ -146,7 +152,7 @@ void setup() {
 
   // Flight data
   storeFlightData(FW_VERSION);
-  storeFlightData("uptime,alt,ax,ay,az,acx,acy,acz,lat,lng,adc1,adc2,speed,sats,state");
+  storeFlightData("uptime,alt,ax,ay,az,acx,acy,acz,lat,lng,adc1,adc2,speed,sats,ham_callsign,state");
 
   // GPIO and deployment channels
   pinMode(CH1, OUTPUT);
@@ -251,6 +257,14 @@ void setup() {
 
   // Launch detect
   while (!vehicleLaunched) {
+    if (GPSenable) {
+      while(GPSserial.available()) {
+        gps.encode(GPSserial.read());
+      }
+      GPSlat = gps.location.lat();
+      GPSlng = gps.location.lng();
+      GPSsat = gps.satellites.value();
+    }
     if ((millis() - timer) > 5) {
       // Vehicle triggers
       #if defined(SELF_TEST)
